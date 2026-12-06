@@ -58,9 +58,14 @@ class TodoDetail:
     spreadsheet_url: str | None
 
 
+def _env(name: str) -> str:
+    # 貼り付け時に混入しがちな BOM（U+FEFF）も取り除く。Python の strip() は BOM を消さない。
+    return os.environ.get(name, "").strip().strip("\ufeff").strip()
+
+
 def _config() -> tuple[str, str] | None:
-    url = os.environ.get("APPS_SCRIPT_URL", "").strip()
-    secret = os.environ.get("APPS_SCRIPT_SECRET", "").strip()
+    url = _env("APPS_SCRIPT_URL")
+    secret = _env("APPS_SCRIPT_SECRET")
     if not url or not secret:
         return None
     return url, secret

@@ -76,3 +76,10 @@ def test_delete_redirects(client: FlaskClient, monkeypatch: pytest.MonkeyPatch) 
     response = client.post(f"/todos/{TODO_ID}/delete", headers=ORIGIN)
     assert response.status_code == 302
     assert calls == [{"action": "delete", "id": TODO_ID}]
+
+
+def test_config_strips_bom(monkeypatch: pytest.MonkeyPatch) -> None:
+    bom = "\N{ZERO WIDTH NO-BREAK SPACE}"
+    monkeypatch.setenv("APPS_SCRIPT_URL", f"{bom}https://script.google.com/macros/s/x/exec\n")
+    monkeypatch.setenv("APPS_SCRIPT_SECRET", f"{bom}s3cret")
+    assert todos._config() == ("https://script.google.com/macros/s/x/exec", "s3cret")
