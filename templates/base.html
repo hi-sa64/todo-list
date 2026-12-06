@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %}やること</title>
+  <meta name="description" content="タイトル、内容、期日を登録して、一覧で確認できるやることリストです。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Old+Mincho:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f6f1e7; --ink: #241c16; --muted: #6f645b; --line: #e3d7c7;
+      --accent: #9a3b22; --accent-dark: #7f2e18; --accent-soft: #f6e4d8;
+      --overdue: #8d2f3c; --today: #8d3a28; --tomorrow: #8a5a12; --background: #d8cfc2;
+      --sans: "IBM Plex Sans JP", "Yu Gothic", "Hiragino Sans", "Meiryo", sans-serif;
+      --display: "Zen Old Mincho", "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+      color-scheme: light;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink); font-family: var(--sans);
+      background-color: var(--background);
+      background-image: radial-gradient(ellipse at top, #efe7da, transparent 58%);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, p { margin: 0; }
+    .wrap { max-width: 48rem; margin: 0 auto; padding: 2rem 1rem; }
+    .sheet { position: relative; overflow: hidden; border-radius: 28px; background: var(--paper); box-shadow: 0 30px 70px rgba(55,36,22,.16); }
+    .spine { position: absolute; inset: 0 auto 0 0; width: .75rem; background: var(--accent); }
+    .spine span { display: none; width: .875rem; height: .875rem; margin: 2rem auto 0; border-radius: 50%; background: var(--paper); }
+    .spine span:first-child { margin-top: 2.5rem; }
+    .inner { padding: 2rem 1.25rem 2rem 1.75rem; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+    .brand-kicker { font-size: 11px; letter-spacing: .28em; color: var(--muted); }
+    .brand-name { font-family: var(--display); font-size: 2.25rem; line-height: 1; transition: color .15s; }
+    .brand:hover .brand-name { color: var(--accent); }
+    nav { display: flex; gap: .5rem; }
+    .pill { display: inline-flex; border-radius: 999px; padding: .5rem 1rem; font-size: .875rem; font-weight: 500; }
+    .pill:hover { background: #fff; }
+    .btn { display: inline-flex; border: 0; border-radius: 999px; background: var(--accent); color: #fff; padding: .75rem 1.5rem; font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; transition: background .15s; }
+    .btn:hover { background: var(--accent-dark); }
+    .btn:disabled { opacity: .7; cursor: wait; }
+    .btn.small { padding: .5rem 1rem; }
+    .page-head { margin-bottom: 2rem; }
+    .page-head h1 { font-family: var(--display); font-size: 2rem; font-weight: 500; line-height: 1.25; }
+    .page-head p { margin-top: .75rem; max-width: 36rem; font-size: .875rem; line-height: 1.75; color: var(--muted); }
+    .muted { color: var(--muted); }
+    .small-text { font-size: .875rem; }
+    .alert { border-radius: 1rem; background: var(--accent-soft); padding: .75rem 1rem; font-size: .875rem; color: var(--overdue); }
+    .notice { border-radius: 1rem; background: #fff; padding: 1rem; font-size: .875rem; line-height: 1.75; color: var(--muted); }
+    .link { font-size: .875rem; font-weight: 500; color: var(--accent); text-decoration: underline; text-decoration-color: rgba(154,59,34,.3); text-underline-offset: 4px; }
+    .link:hover { text-decoration-color: var(--accent); }
+    .back { font-size: .875rem; color: var(--muted); text-underline-offset: 4px; }
+    .back:hover { color: var(--ink); text-decoration: underline; }
+    @media (min-width: 640px) {
+      .wrap { padding: 3.5rem 1rem; }
+      .spine { width: 3.5rem; }
+      .spine span { display: block; }
+      .inner { padding: 3rem 3rem 3rem 6rem; }
+      .brand-name { font-size: 3rem; }
+      .page-head h1 { font-size: 2.25rem; }
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="wrap">
+    <div class="sheet">
+      <div class="spine" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="inner">
+        <div class="topbar">
+          <a href="{{ url_for('index') }}" class="brand">
+            <p class="brand-kicker">TASK NOTE</p>
+            <p class="brand-name">やること</p>
+          </a>
+          <nav>
+            <a href="{{ url_for('index') }}" class="pill">一覧</a>
+            <a href="{{ url_for('new_todo') }}" class="btn small">登録する</a>
+          </nav>
+        </div>
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>

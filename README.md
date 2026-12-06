@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# やること（Todo リスト）
 
-## Getting Started
+タイトル・内容・期日を登録して一覧で確認できる Todo リストです。
+Python（Flask）で動き、データは Google スプレッドシートに Google Apps Script 経由で保存します。
 
-First, run the development server:
+## 必要なもの
+
+- Python 3.12〜3.14（`.python-version` は 3.13）
+- [uv](https://docs.astral.sh/uv/)
+
+## セットアップ
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+uv sync                   # .venv を作成し、依存パッケージをインストール
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local` に Apps Script の URL と秘密キーを設定します。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+APPS_SCRIPT_URL=https://script.google.com/macros/s/.../exec
+APPS_SCRIPT_SECRET=...
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Apps Script の準備（初回のみ）
 
-## Learn More
+```bash
+uv run python gas/prepare_bootstrap.py
+```
 
-To learn more about Next.js, take a look at the following resources:
+`gas/.bootstrap.gs` をスプレッドシートの Apps Script に貼り付けて `setupSecret` を一度実行し、
+ウェブアプリとしてデプロイします。`gas/.secret` の値を `APPS_SCRIPT_SECRET` に設定してください。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 開発
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+uv run flask --app app run --debug   # http://127.0.0.1:5000
+uv run pytest                        # テスト
+uv run ruff check . && uv run ruff format .   # Lint / 整形
+uv run pyright                       # 型チェック
+```
 
-## Deploy on Vercel
+VS Code では推奨拡張機能（Python / Pylance / Ruff）を入れると、`.venv` のインタープリター、
+保存時の整形、テストエクスプローラー、F5 でのデバッグ実行（`.vscode/launch.json`）が使えます。
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 構成
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app.py              Flask アプリ（ルーティング・入力チェック）
+todo_app/dates.py   日付の整形と期日の判定（日本時間）
+todo_app/todos.py   Apps Script とのやりとり
+templates/          画面（Jinja2）
+gas/Code.gs         スプレッドシート側の Apps Script
+tests/              pytest
+```
+
+## デプロイ（Vercel）
+
+`vercel.json` で Flask を指定しています。Vercel のプロジェクト設定で環境変数
+`APPS_SCRIPT_URL` と `APPS_SCRIPT_SECRET` を設定してからデプロイしてください。

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} · {% endblock %}
+{% block head %}
+<style>
+  .form { display: grid; gap: 1.5rem; }
+  .field { display: grid; gap: .5rem; }
+  .field.narrow { max-width: 20rem; }
+  .label { font-size: .875rem; font-weight: 500; }
+  .req { color: var(--accent); }
+  .opt { font-weight: 400; color: var(--muted); }
+  .input { width: 100%; border: 1px solid var(--line); border-radius: 1rem; background: #fff; padding: .75rem 1rem; font: inherit; font-size: 1rem; color: var(--ink); outline: none; transition: border-color .15s, box-shadow .15s; }
+  .input::placeholder { color: rgba(111,100,91,.7); }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(154,59,34,.15); }
+  textarea.input { min-height: 9rem; resize: vertical; line-height: 1.75; }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
+  .delete { border: 0; background: none; padding: 0; font: inherit; font-size: .875rem; font-weight: 500; color: var(--overdue); text-decoration: underline; text-decoration-color: rgba(141,47,60,.3); text-underline-offset: 4px; cursor: pointer; }
+  .delete:hover { text-decoration-color: var(--overdue); }
+  .delete:disabled { opacity: .6; }
+</style>
+{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>{{ heading }}</h1>
+  <p>{{ description }}</p>
+</header>
+
+{% if notice %}
+  <p role="alert" class="notice">{{ notice }}</p>
+{% else %}
+  <form method="post" class="form" data-pending="保存しています…">
+    <label class="field">
+      <span class="label">タイトル <span class="req">必須</span></span>
+      <input name="title" required maxlength="100" value="{{ fields.title }}" placeholder="例: レポートを提出する" autocomplete="off" class="input">
+    </label>
+    <label class="field">
+      <span class="label">内容 <span class="opt">任意</span></span>
+      <textarea name="content" rows="6" maxlength="2000" placeholder="メモや手順など、残しておきたいことを書く" class="input">{{ fields.content }}</textarea>
+    </label>
+    <label class="field narrow">
+      <span class="label">期日 <span class="req">必須</span></span>
+      <input type="date" name="dueDate" required value="{{ fields.due_date }}" class="input">
+    </label>
+    {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+    <div><button type="submit" class="btn">{{ submit_label }}</button></div>
+  </form>
+{% endif %}
+
+<div class="foot">
+  <a href="{{ url_for('index') }}" class="back">一覧へ戻る</a>
+  {% if todo_id and not notice %}
+    <form method="post" action="{{ url_for('remove_todo', todo_id=todo_id) }}" data-pending="削除しています…" data-confirm="このやることを削除しますか？">
+      <button type="submit" class="delete">削除する</button>
+    </form>
+  {% endif %}
+</div>
+
+<script>
+  document.querySelectorAll("form[data-pending]").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+        event.preventDefault();
+        return;
+      }
+      const button = form.querySelector("button[type=submit]");
+      button.disabled = true;
+      button.textContent = form.dataset.pending;
+    });
+  });
+</script>
+{% endblock %}
