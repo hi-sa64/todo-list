@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 import re
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 from flask import Flask, abort, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response
 
-from todo_app import todos
+from todo_app import line, reminders, todos
 from todo_app.dates import due_status, format_due_date, is_valid_date, today_in_tokyo
+from todo_app.env import env
 
 # ローカル開発用。Vercel では管理画面の環境変数が使われる（ファイルが無ければ何もしない）。
 BASE_DIR = Path(__file__).resolve().parent
@@ -187,6 +190,34 @@ def remove_todo(todo_id: str) -> Response:
             logger.error("todo-delete %s", error.code)
             abort(502)
     return redirect(url_for("index"))
+
+
+@app.get("/api/cron/line-reminder")
+def line_reminder() -> tuple[dict[str, Any], int]:
+    """Vercel Schedules から毎朝呼ばれ、明日が期日のやることを LINE で知らせる。"""
+    expected = env("CRON_SECRET")
+    if not expected:
+        logger.error("line-reminder CRON_SECRET is not set")
+        return {"ok": False, "error": "cron_secret_not_set"}, 503
+    given = request.headers.get("Authorization", "")
+    if not hmac.compare_digest(given.encode(), f"Bearer {expected}".encode()):
+        return {"ok": False, "error": "unauthorized"}, 401
+
+    try:
+        result = reminders.send_tomorrow_reminder()
+    except (todos.TodoError, line.LineError) as error:
+        logger.error("line-reminder %s", error.code)
+        return {"ok": False, "error": error.code}, 502
+
+    logger.info(
+        "line-reminder %s date=%s count=%d", result.status, result.target_date, result.count
+    )
+    return {
+        "ok": True,
+        "status": result.status,
+        "date": result.target_date,
+        "count": result.count,
+    }, 200
 
 
 @app.errorhandler(404)

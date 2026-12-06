@@ -49,10 +49,56 @@ VS Code では推奨拡張機能（Python / Pylance / Ruff）を入れると、`
 app.py              Flask アプリ（ルーティング・入力チェック）
 todo_app/dates.py   日付の整形と期日の判定（日本時間）
 todo_app/todos.py   Apps Script とのやりとり
+todo_app/line.py    LINE Messaging API への送信
+todo_app/reminders.py  前日通知（明日が期日のものを集めて送る）
 templates/          画面（Jinja2）
 gas/Code.gs         スプレッドシート側の Apps Script
 tests/              pytest
 ```
+
+## LINE 通知（期日の前日）
+
+毎朝 9:00（日本時間）に、**明日が期日のやること**を LINE に1通でまとめて送ります。
+Hobby プランでは実行時刻が最大15分ずれます。明日が期日のものがない日は送りません。
+
+```
+【明日の予定】2026年12月8日（火）
+
+・レポート提出
+・資料の準備
+
+全2件
+```
+
+LINE Notify は2025年3月で終了したため、LINE 公式アカウントの **Messaging API** を使います。
+無料プランの送信上限は月200通で、この通知は多くても1日1通です。
+
+### 設定手順
+
+1. [LINE Official Account Manager](https://manager.line.biz/) で LINE 公式アカウントを作成し、
+   設定の「Messaging API」から Messaging API を有効にする
+2. [LINE Developers](https://developers.line.biz/console/) で、作成されたチャネルを開く
+   - 「チャネル基本設定」の **あなたのユーザーID**（`U` で始まる文字列）を控える
+   - 「Messaging API設定」で **チャネルアクセストークン（長期）** を発行して控える
+3. 「Messaging API設定」の QR コードから、公式アカウントを自分の LINE で**友だち追加**する
+   （友だちになっていないと届きません）
+4. Vercel に環境変数を登録して、再デプロイする
+
+   ```bash
+   vercel env add LINE_CHANNEL_ACCESS_TOKEN production
+   vercel env add LINE_USER_ID production
+   vercel deploy --prod
+   ```
+
+5. すぐに試すには、スケジュールを手動で実行する
+
+   ```bash
+   vercel schedules invoke line-reminder
+   ```
+
+通知の処理は `/api/cron/line-reminder` です。Vercel Schedules が送る `CRON_SECRET`
+（Vercel の環境変数）で守られていて、ほかの人は実行できません。
+同じ日の通知は、何度実行しても1通しか届きません。
 
 ## デプロイ（Vercel）
 

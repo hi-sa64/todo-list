@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -12,6 +11,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from todo_app.dates import normalize_due_date
+from todo_app.env import env
 
 logger = logging.getLogger(__name__)
 
@@ -58,14 +58,9 @@ class TodoDetail:
     spreadsheet_url: str | None
 
 
-def _env(name: str) -> str:
-    # 貼り付け時に混入しがちな BOM（U+FEFF）も取り除く。Python の strip() は BOM を消さない。
-    return os.environ.get(name, "").strip().strip("\ufeff").strip()
-
-
 def _config() -> tuple[str, str] | None:
-    url = _env("APPS_SCRIPT_URL")
-    secret = _env("APPS_SCRIPT_SECRET")
+    url = env("APPS_SCRIPT_URL")
+    secret = env("APPS_SCRIPT_SECRET")
     if not url or not secret:
         return None
     return url, secret

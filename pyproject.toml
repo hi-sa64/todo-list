@@ -28,7 +28,7 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]  # 全角の括弧や記号を日本語の文中で使うため
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "S105", "S106"]  # assert とテスト用のダミー値
 
 [tool.pyright]
 include = ["app.py", "todo_app", "tests", "gas"]
