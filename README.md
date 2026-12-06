@@ -58,3 +58,8 @@ tests/              pytest
 
 `vercel.json` で Flask を指定しています。Vercel のプロジェクト設定で環境変数
 `APPS_SCRIPT_URL` と `APPS_SCRIPT_SECRET` を設定してからデプロイしてください。
+
+GitHub リポジトリと連携済みのため、デプロイは自動で行われます。
+
+- `main` ブランチへの push → 本番（Production）に自動デプロイ
+- それ以外のブランチへの push やプルリクエスト → プレビュー環境に自動デプロイ
