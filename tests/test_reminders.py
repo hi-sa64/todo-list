@@ -57,6 +57,31 @@ def test_build_message() -> None:
     assert text == "【明日の予定】2026年12月8日（火）\n\n・レポート提出\n\n全1件"
 
 
+def test_build_message_shows_times_in_order() -> None:
+    due = [
+        todos.Todo(
+            id="b",
+            title="夕食",
+            content="19:00～",
+            due_date="2026-12-08",
+            created_at="",
+            updated_at="",
+        ),
+        todos.Todo(
+            id="a",
+            title="会議",
+            content="",
+            due_date="2026-12-08",
+            created_at="",
+            updated_at="",
+            start_time="09:00",
+            end_time="10:00",
+        ),
+    ]
+    text = reminders.build_message(due, "2026-12-08")
+    assert "・09:00〜10:00 会議\n・19:00〜 夕食" in text
+
+
 def test_sends_only_todos_due_tomorrow(
     monkeypatch: pytest.MonkeyPatch, line_env: None, todo_list: None
 ) -> None:

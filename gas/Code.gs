@@ -1,5 +1,5 @@
 const SHEET_NAME = "やること";
-const HEADERS = ["id", "タイトル", "内容", "期日", "作成日時", "更新日時"];
+const HEADERS = ["id", "タイトル", "内容", "期日", "作成日時", "更新日時", "開始時刻", "終了時刻"];
 
 function doPost(e) {
   try {
@@ -82,6 +82,11 @@ function ensureSheet(spreadsheet) {
   const blank = header.join("") === "";
   if (blank) {
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+  } else {
+    // あとから増えた列（開始時刻・終了時刻）の見出しを足す
+    header.forEach((value, index) => {
+      if (String(value).trim() === "") sheet.getRange(1, index + 1).setValue(HEADERS[index]);
+    });
   }
   layoutSheet(sheet);
   return sheet;
@@ -91,7 +96,7 @@ function layoutSheet(sheet) {
   if (!sheet) {
     sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
   }
-  const widths = [340, 280, 520, 160, 260, 260];
+  const widths = [340, 280, 520, 160, 260, 260, 120, 120];
   widths.forEach((width, index) => sheet.setColumnWidth(index + 1, width));
 
   const last = Math.max(sheet.getLastRow(), 1);
@@ -109,6 +114,7 @@ function layoutSheet(sheet) {
   sheet.setFrozenRows(1);
   sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
   sheet.getRange("D:D").setNumberFormat("@");
+  sheet.getRange("G:H").setNumberFormat("@");
   highlightDueDates(sheet);
 }
 
@@ -119,7 +125,7 @@ function highlightDueDates(sheet) {
     if (!condition) return true;
     return !condition.getCriteriaValues().some((value) => String(value).indexOf("TODAY()") !== -1);
   });
-  const range = sheet.getRange("A2:F");
+  const range = sheet.getRange("A2:H");
   const todayRule = SpreadsheetApp.newConditionalFormatRule()
     .whenFormulaSatisfied('=OR($D2=TODAY(),$D2=TEXT(TODAY(),"yyyy-mm-dd"),TEXT($D2,"yyyy-mm-dd")=TEXT(TODAY(),"yyyy-mm-dd"))')
     .setBackground("#f4a28c")
@@ -165,7 +171,19 @@ function rowToTodo(row) {
     dueDate: formatDate(row[3]),
     createdAt: String(row[4] || ""),
     updatedAt: String(row[5] || ""),
+    startTime: formatTime(row[6]),
+    endTime: formatTime(row[7]),
   };
+}
+
+function formatTime(value) {
+  if (Object.prototype.toString.call(value) === "[object Date]" && !isNaN(value)) {
+    // シートに直接「19:00」と入力され、時刻として保存された場合
+    return `${String(value.getHours()).padStart(2, "0")}:${String(value.getMinutes()).padStart(2, "0")}`;
+  }
+  const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return "";
+  return `${match[1].padStart(2, "0")}:${match[2]}`;
 }
 
 function formatDate(value) {
@@ -203,6 +221,8 @@ function createTodo(sheet, input) {
     dueDate: formatDate(input.dueDate),
     createdAt: now,
     updatedAt: now,
+    startTime: formatTime(input.startTime),
+    endTime: formatTime(input.endTime),
   };
   if (!todo.title || !todo.dueDate) throw new Error("invalid_todo");
   sheet.appendRow([
@@ -212,6 +232,8 @@ function createTodo(sheet, input) {
     todo.dueDate,
     todo.createdAt,
     todo.updatedAt,
+    todo.startTime,
+    todo.endTime,
   ]);
   return todo;
 }
@@ -227,6 +249,8 @@ function updateTodo(sheet, input) {
     dueDate: formatDate(input.dueDate),
     createdAt: current.createdAt,
     updatedAt: new Date().toISOString(),
+    startTime: formatTime(input.startTime),
+    endTime: formatTime(input.endTime),
   };
   if (!todo.title || !todo.dueDate) throw new Error("invalid_todo");
   sheet.getRange(row, 1, 1, HEADERS.length).setValues([
@@ -237,6 +261,8 @@ function updateTodo(sheet, input) {
       todo.dueDate,
       todo.createdAt,
       todo.updatedAt,
+      todo.startTime,
+      todo.endTime,
     ],
   ]);
   return todo;

@@ -5,6 +5,10 @@
   .form { display: grid; gap: 1.5rem; }
   .field { display: grid; gap: .5rem; }
   .field.narrow { max-width: 20rem; }
+  .times { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+  .times .field { flex: 0 1 10rem; }
+  .times .sep { padding-bottom: .9rem; color: var(--muted); }
+  .hint { font-size: .75rem; line-height: 1.6; color: var(--muted); }
   .label { font-size: .875rem; font-weight: 500; }
   .req { color: var(--accent); }
   .opt { font-weight: 400; color: var(--muted); }
@@ -40,6 +44,21 @@
       <span class="label">期日 <span class="req">必須</span></span>
       <input type="date" name="dueDate" required value="{{ fields.due_date }}" class="input">
     </label>
+    <fieldset class="field" style="border:0;padding:0;margin:0;">
+      <legend class="label" style="margin-bottom:.5rem;">時刻 <span class="opt">任意</span></legend>
+      <div class="times">
+        <label class="field">
+          <span class="hint">開始</span>
+          <input type="time" name="startTime" value="{{ fields.start_time }}" class="input">
+        </label>
+        <span class="sep" aria-hidden="true">〜</span>
+        <label class="field">
+          <span class="hint">終了</span>
+          <input type="time" name="endTime" value="{{ fields.end_time }}" class="input">
+        </label>
+      </div>
+      <p class="hint">時刻を入れると、Googleカレンダーでも時間指定の予定になります。空欄でもタイトルや内容に「19:00〜」などと書いてあればその時刻を使い、どちらも無ければ終日の予定になります。</p>
+    </fieldset>
     {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
     <div><button type="submit" class="btn">{{ submit_label }}</button></div>
   </form>

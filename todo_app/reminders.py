@@ -9,6 +9,7 @@ from typing import Literal
 
 from todo_app import line, todos
 from todo_app.dates import add_days, format_due_date, today_in_tokyo
+from todo_app.times import event_time
 
 ReminderStatus = Literal["sent", "already_sent", "nothing_due", "line_not_configured"]
 
@@ -22,12 +23,19 @@ class ReminderResult:
 
 def build_message(due: list[todos.Todo], target_date: str) -> str:
     lines = [f"【明日の予定】{format_due_date(target_date)}", ""]
-    lines += [f"・{todo.title}" for todo in due]
+    for todo in sorted(due, key=_time_of):
+        when = _time_of(todo)
+        lines.append(f"・{when} {todo.title}" if when else f"・{todo.title}")
     lines += ["", f"全{len(due)}件"]
     text = "\n".join(lines)
     if len(text) > line.MAX_TEXT_LENGTH:
         text = text[: line.MAX_TEXT_LENGTH - 2] + "\n…"
     return text
+
+
+def _time_of(todo: todos.Todo) -> str:
+    when = event_time(todo.start_time, todo.end_time, todo.title, todo.content)
+    return when.label if when else ""
 
 
 def retry_key_for(target_date: str) -> str:

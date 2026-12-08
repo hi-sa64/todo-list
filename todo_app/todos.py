@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 
 from todo_app.dates import normalize_due_date
 from todo_app.env import env
+from todo_app.times import normalize_time
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,8 @@ class Todo:
     due_date: str
     created_at: str
     updated_at: str
+    start_time: str = ""  # "HH:MM"。空なら時刻なし
+    end_time: str = ""
 
 
 @dataclass(frozen=True)
@@ -41,9 +44,17 @@ class TodoInput:
     title: str
     content: str
     due_date: str
+    start_time: str = ""
+    end_time: str = ""
 
     def as_payload(self) -> dict[str, str]:
-        return {"title": self.title, "content": self.content, "dueDate": self.due_date}
+        return {
+            "title": self.title,
+            "content": self.content,
+            "dueDate": self.due_date,
+            "startTime": self.start_time,
+            "endTime": self.end_time,
+        }
 
 
 @dataclass(frozen=True)
@@ -97,6 +108,8 @@ def _as_todo(value: object) -> Todo | None:
         due_date=normalize_due_date(_str(row, "dueDate")),
         created_at=_str(row, "createdAt"),
         updated_at=_str(row, "updatedAt"),
+        start_time=normalize_time(_str(row, "startTime")),
+        end_time=normalize_time(_str(row, "endTime")),
     )
 
 
@@ -144,7 +157,7 @@ def _call(body: dict[str, Any]) -> dict[str, Any]:
 
 
 def _sort(todos: list[Todo]) -> list[Todo]:
-    return sorted(todos, key=lambda todo: (todo.due_date, todo.created_at))
+    return sorted(todos, key=lambda todo: (todo.due_date, todo.start_time, todo.created_at))
 
 
 def list_todos() -> TodoList | None:

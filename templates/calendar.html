@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}カレンダー · {% endblock %}
+{% block head %}
+<style>
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+  .cal-nav h2 { font-family: var(--display); font-size: 1.5rem; font-weight: 500; }
+  .cal-nav a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; height: 2.5rem; border-radius: 999px; background: #fff; font-size: .875rem; }
+  .cal-nav a:hover { background: var(--accent-soft); }
+  .subscribe { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1.25rem; }
+  .ics-url { flex: 1 1 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; background: #fff; padding: .5rem 1rem; font-size: .75rem; color: var(--muted); }
+  .weekdays, .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+  .weekdays { margin-bottom: .25rem; }
+  .weekdays span { text-align: center; font-size: .75rem; color: var(--muted); }
+  .weekdays span:first-child { color: var(--accent); }
+  .day { min-height: 4.5rem; border-radius: .75rem; background: rgba(255,255,255,.55); padding: .35rem; }
+  .day.outside { background: transparent; }
+  .day.today { outline: 2px solid var(--accent); }
+  .day.selected { background: #fff; }
+  .day-num { display: inline-flex; min-width: 1.5rem; justify-content: center; border-radius: 999px; font-size: .75rem; line-height: 1.5rem; }
+  .day.outside .day-num { color: rgba(111,100,91,.45); }
+  .events { display: grid; gap: .15rem; margin-top: .2rem; }
+  .event { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: .35rem; padding: 0 .25rem; font-size: .65rem; line-height: 1.3rem; }
+  .event.overdue { background: #f8e8e6; color: var(--overdue); }
+  .event.today { background: #e07a5f; color: #fff; }
+  .event.tomorrow { background: #f6d56a; color: var(--tomorrow); }
+  .event.upcoming { background: #fff; color: var(--ink); }
+  .more { font-size: .65rem; color: var(--muted); }
+  .agenda { display: grid; gap: .75rem; margin-top: 1.5rem; }
+  .agenda h2 { font-family: var(--display); font-size: 1.25rem; font-weight: 500; margin-bottom: .75rem; }
+  .card { display: grid; gap: .35rem; border: 1px solid var(--line); border-radius: 1.25rem; background: #fff; padding: .9rem 1rem; }
+  .card.today { border-color: #e08a72; background: #fde4dc; }
+  .card.tomorrow { border-color: #e0b04a; background: #fff1c7; }
+  .card h3 { font-size: 1rem; font-weight: 500; }
+  .badge { display: inline-flex; border-radius: 999px; padding: .15rem .5rem; font-size: .75rem; background: #fff; color: var(--muted); }
+  .badge.overdue { background: #f8e8e6; color: var(--overdue); }
+  .badge.today { background: #e07a5f; color: #fff; }
+  .badge.tomorrow { background: #f6d56a; color: var(--tomorrow); }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .35rem; }
+  @media (min-width: 640px) {
+    .day { min-height: 5.5rem; }
+    .event { font-size: .75rem; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>カレンダー</h1>
+  <p>{{ description }}</p>
+</header>
+
+{% if load_error %}
+  <p role="alert" class="alert">カレンダーを読み込めませんでした。しばらくしてからもう一度開いてください。</p>
+{% elif not_configured %}
+  <p class="notice">Google スプレッドシートへの接続がまだ設定されていません。</p>
+{% else %}
+  <div class="subscribe">
+    <a class="btn small" href="{{ google_subscribe }}" target="_blank" rel="noopener noreferrer">Googleカレンダーに登録</a>
+    <a class="btn small" href="{{ webcal }}">Appleカレンダーに登録</a>
+    <a class="link" href="{{ url_for('calendar_feed') }}">予定表をダウンロード</a>
+    <button type="button" class="link" id="copy-ics" data-url="{{ ics_url }}" style="border:0;background:none;cursor:pointer;">URLをコピー</button>
+  </div>
+  <p class="ics-url" title="{{ ics_url }}">{{ ics_url }}</p>
+  <p class="small-text muted" style="margin: .5rem 0 1.25rem;">登録したカレンダーは、予定を追加・変更するとあとから更新されます。Googleカレンダーは反映まで数時間かかることがあります。</p>
+
+  <div class="cal-nav">
+    <a href="{{ url_for('calendar_page', month=prev_month) }}" aria-label="前の月">‹</a>
+    <h2>{{ month_label }}</h2>
+    <a href="{{ url_for('calendar_page', month=next_month) }}" aria-label="次の月">›</a>
+  </div>
+  <div class="weekdays" aria-hidden="true">
+    {% for label in weekday_labels %}<span>{{ label }}</span>{% endfor %}
+  </div>
+  {% for week in weeks %}
+    <div class="week">
+      {% for cell in week %}
+        <div class="day{% if not cell.in_month %} outside{% endif %}{% if cell.is_today %} today{% endif %}{% if cell.iso == selected %} selected{% endif %}">
+          {% if cell.in_month %}
+            <a class="day-num" href="{{ url_for('calendar_page', month=month_key, day=cell.iso) }}">{{ cell.day }}</a>
+            <div class="events">
+              {% for item in cell.items[:2] %}
+                <a class="event {{ item.status }}" href="{{ url_for('edit_todo', todo_id=item.id) }}">{% if item.time_label %}{{ item.time_label[:5] }} {% endif %}{{ item.title }}</a>
+              {% endfor %}
+              {% if cell.items|length > 2 %}
+                <a class="more" href="{{ url_for('calendar_page', month=month_key, day=cell.iso) }}">+{{ cell.items|length - 2 }}</a>
+              {% endif %}
+            </div>
+          {% else %}
+            <span class="day-num">{{ cell.day }}</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+
+  <section class="agenda">
+    <h2>{% if selected %}{{ selected|due_date }}{% else %}この月の予定{% endif %}</h2>
+    {% if not visible %}
+      <p class="notice">{% if selected %}この日の予定はありません。{% else %}この月の予定はありません。{% endif %}</p>
+    {% else %}
+      {% for item in visible %}
+        <article class="card {{ item.status }}">
+          <p><span class="badge {{ item.status }}">{{ labels[item.status] }}</span></p>
+          <h3>{{ item.title }}</h3>
+          <p class="small-text muted">{{ item.due_date|due_date }} {{ item.time_label or "終日" }}</p>
+          <p class="small-text">{{ item.content or "内容はまだありません" }}</p>
+          <div class="actions">
+            <a class="link" href="{{ url_for('edit_todo', todo_id=item.id) }}">編集する</a>
+            <a class="link" href="{{ item.google_url }}" target="_blank" rel="noopener noreferrer">この予定だけ追加</a>
+          </div>
+        </article>
+      {% endfor %}
+    {% endif %}
+  </section>
+  <script>
+    document.getElementById("copy-ics")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      try {
+        await navigator.clipboard.writeText(button.dataset.url || "");
+        button.textContent = "コピーしました";
+      } catch {
+        button.textContent = "コピーできませんでした";
+      }
+    });
+  </script>
+{% endif %}
+{% endblock %}
